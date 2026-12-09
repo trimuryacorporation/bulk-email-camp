@@ -187,10 +187,9 @@ export default function Dashboard() {
       <button className={`nav-item ${view === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}><Activity size={18} />Dashboard</button>
       <button className={`nav-item ${view === 'contacts' ? 'active' : ''}`} onClick={() => setView('contacts')}><ContactRound size={18} />Contacts</button>
       <button className={`nav-item ${view === 'campaigns' ? 'active' : ''}`} onClick={() => setView('campaigns')}><Send size={18} />Campaigns</button>
-      {['ADMIN', 'SUPER_ADMIN'].includes(user?.role) && <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}><Settings size={18} />Settings</button>}
       {user?.role === 'SUPER_ADMIN' && <button className={`nav-item ${view === 'users' ? 'active' : ''}`} onClick={() => setView('users')}><Shield size={18} />User management</button>}
       <button className={`nav-item ${view === 'inbox' ? 'active' : ''}`} onClick={() => setView('inbox')} title="Open inbox"><Mail size={18} />Inbox</button>
-      <div className="sidebar-bottom"><span className="status-dot" /> API-connected workspace</div>
+      {['ADMIN', 'SUPER_ADMIN'].includes(user?.role) && <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}><Settings size={18} />Settings</button>}
     </aside>
     <main className="main-area">
       <header className="topbar"><div><p className="eyebrow">OVERVIEW</p><h1>{view === 'contacts' ? 'Contacts' : view === 'campaigns' ? 'Campaigns' : view === 'settings' ? 'Settings' : view === 'users' ? 'User management' : view === 'inbox' ? 'Inbox' : 'Dashboard'}</h1></div>

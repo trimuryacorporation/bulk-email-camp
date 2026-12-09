@@ -81,7 +81,7 @@ export default function InboxManager({ token, showContent = true, onNotification
             <td><span className="inbox-subject">{item.subject}</span><span>{item.campaignName}</span></td>
             <td><b>{item.recipientName || item.recipientEmail}</b>{item.recipientName && <span>{item.recipientEmail}</span>}</td>
             <td>{formatDate(item.sentAt)}</td>
-            <td><span className={`read-status ${item.openedAt ? 'is-opened' : ''}`}>
+            <td><span className={`read-status ${item.openedAt ? 'is-opened' : ''}`} title={item.openedAt ? 'Tracking pixel requested; open is estimated' : 'Accepted by mail server'}>
               {item.openedAt ? <CheckCheck size={17} aria-label="Opened (estimated)" /> : <Check size={16} aria-label="Accepted by mail server" />}
               {item.openedAt ? `Opened ${formatDate(item.openedAt)}` : 'Sent'}
             </span></td>
