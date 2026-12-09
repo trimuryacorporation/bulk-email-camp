@@ -191,8 +191,8 @@ router.post('/import', async (req, res, next) => {
         errors.push({ row: index + 1, email: email || undefined, reason: 'Invalid email address.' });
       } else if (seen.has(email)) {
         errors.push({ row: index + 1, email, reason: 'Duplicate email in uploaded file.' });
-      } else if (row.consentGiven !== true || typeof row.consentSource !== 'string' || !row.consentSource.trim()) {
-        errors.push({ row: index + 1, email, reason: 'Recorded consent and its source are required for import.' });
+      } else if (row.consentGiven === true && (typeof row.consentSource !== 'string' || !row.consentSource.trim())) {
+        errors.push({ row: index + 1, email, reason: 'A consent source is required when consent is recorded.' });
       } else {
         const fieldError = validateOptionalFields(row, optionalContactFields);
         if (fieldError) errors.push({ row: index + 1, email, reason: fieldError });
@@ -220,9 +220,9 @@ router.post('/import', async (req, res, next) => {
       ),
       email,
       source: row.source?.trim() || 'CSV import',
-      consentGiven: true,
-      consentSource: row.consentSource.trim(),
-      consentAt: new Date(),
+      consentGiven: row.consentGiven === true,
+      consentSource: row.consentGiven === true ? row.consentSource.trim() : null,
+      consentAt: row.consentGiven === true ? new Date() : null,
       ...(req.user.role === 'STAFF' ? { assignedToId: req.user.sub } : {}),
     }));
     try {

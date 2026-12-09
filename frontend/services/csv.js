@@ -52,31 +52,39 @@ export function previewContactsCsv(text) {
   const consentIndex = column(headers, ['consent', 'consentgiven', 'optin', 'optedin']);
   const consentSourceIndex = column(headers, ['consentsource', 'consentbasis', 'consentrecord']);
   if (emailIndex < 0) throw new Error('Could not find an Email column in the CSV header.');
-  if (consentIndex < 0 || consentSourceIndex < 0) {
-    throw new Error('CSV must include consent and consentSource columns. Do not import contacts without recorded permission.');
-  }
+  if (nameIndex < 0) throw new Error('Could not find a Name column in the CSV header.');
   const errors = [];
   const rows = [];
   records.slice(1).forEach((record, index) => {
     const email = (record[emailIndex] ?? '').trim().toLowerCase();
-    const consent = (record[consentIndex] ?? '').trim().toLowerCase();
-    const consentSource = (record[consentSourceIndex] ?? '').trim();
+    const name = (record[nameIndex] ?? '').trim();
+    const consent = consentIndex < 0 ? '' : (record[consentIndex] ?? '').trim().toLowerCase();
+    const consentSource = consentSourceIndex < 0 ? '' : (record[consentSourceIndex] ?? '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errors.push(`Row ${index + 2}: invalid email address.`);
       return;
     }
-    if (!['yes', 'true', '1', 'confirmed'].includes(consent) || !consentSource) {
-      errors.push(`Row ${index + 2} (${email}): recorded consent and consent source are required.`);
+    if (!name) {
+      errors.push(`Row ${index + 2} (${email}): name is required.`);
+      return;
+    }
+    const consentGiven = ['yes', 'true', '1', 'confirmed'].includes(consent);
+    if (consent && !consentGiven && !['no', 'false', '0'].includes(consent)) {
+      errors.push(`Row ${index + 2} (${email}): consent must be Yes or No.`);
+      return;
+    }
+    if (consentGiven && !consentSource) {
+      errors.push(`Row ${index + 2} (${email}): add consentSource for a consented contact.`);
       return;
     }
     rows.push({
       email,
-      name: nameIndex < 0 ? undefined : record[nameIndex]?.trim(),
+      name,
       company: companyIndex < 0 ? undefined : record[companyIndex]?.trim(),
       designation: designationIndex < 0 ? undefined : record[designationIndex]?.trim(),
       source: sourceIndex < 0 ? 'CSV import' : record[sourceIndex]?.trim() || 'CSV import',
-      consentGiven: true,
-      consentSource,
+      consentGiven,
+      consentSource: consentGiven ? consentSource : undefined,
     });
   });
   return { rows, errors };

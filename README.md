@@ -72,7 +72,7 @@ Atlas stores the application data. Docker Compose does not start a local databas
 - `GET /api/settings/imap`, `PUT /api/settings/imap` — administrator-only incoming IMAP configuration; the password is encrypted in MongoDB and is never returned by the API. Inbox synchronization is not implemented yet.
 - `GET /api/dashboard/stats` — aggregates persisted event and contact rows; no fabricated analytics.
 - `GET /api/contacts?q=&page=`, `POST /api/contacts`, `PUT /api/contacts/:id`, `DELETE /api/contacts/:id` — paginated, role-scoped contact CRUD and soft deletion.
-- `POST /api/contacts/import` — batches up to 500 CSV-parsed rows, requires explicit consent/source, skips duplicates, and reports rejected rows.
+- `POST /api/contacts/import` — batches up to 500 CSV-parsed rows with required `name,email` columns, skips duplicates, and reports rejected rows. Optional `consent,consentSource` columns record permission when provided; consent is never inferred, so rows without it remain ineligible for campaigns.
 - `POST /api/contacts/recipient-import/excel`, `POST /api/contacts/recipient-import/google-sheet` — read an Email column from an `.xlsx`/`.csv` file or a private Google Sheet (service account required), then match only existing contacts with recorded consent that are not unsubscribed. Imports return contact IDs and counts only, never email addresses; each campaign is limited to 500 recipients.
 - `GET /api/campaigns`, `POST /api/campaigns`, `GET /api/campaigns/:id`, `PUT /api/campaigns/:id` — persisted campaign drafts; only drafts are editable.
 - `GET /api/campaigns/:id/recipients`, `POST /api/campaigns/:id/recipients` — recipient management restricted to consented, non-unsubscribed contacts in the caller's access scope.

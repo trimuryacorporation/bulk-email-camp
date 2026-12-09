@@ -130,14 +130,14 @@ export default function ContactManager({ token, onChanged }) {
       </tbody></table></div>
       <div className="pagination"><button disabled={page <= 1 || busy} onClick={() => setPage(current => current - 1)}>Previous</button><button disabled={page >= Math.ceil(total / 25) || busy} onClick={() => setPage(current => current + 1)}>Next</button></div>
     </article>
-    <article className="panel"><div className="panel-title"><div><h2>Import CSV</h2><p>Email, consent, and consentSource columns are required.</p></div><a className="template-download" href="/contact-import-template.csv" download="trimurya-contact-import-template.csv" aria-label="Download CSV import template" title="Download CSV format"><FileDown size={16} /><span>CSV format</span></a></div>
+    <article className="panel"><div className="panel-title"><div><h2>Import CSV</h2><p>Use the same two columns in the CSV and upload: name, email.</p></div><a className="template-download" href="/contact-import-template.csv" download="trimurya-contact-import-template.csv" aria-label="Download CSV import template" title="Download CSV format"><FileDown size={16} /><span>CSV format</span></a></div>
       <label className="upload-field">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={event => { setCsvFile(event.target.files?.[0] ?? null); setPreview(null); }} /></label>
       <button className="secondary-button" disabled={!csvFile || busy} onClick={() => void readCsv()}>Preview contacts</button>
-      {preview && <><p className="preview-summary">{preview.rows.length} valid consented rows; {preview.errors.length} rows need attention.</p>
+      {preview && <><p className="preview-summary">{preview.rows.length} valid rows ({preview.rows.filter(row => row.consentGiven).length} with recorded consent); {preview.errors.length} rows need attention.</p>
         {preview.errors.length > 0 && <div className="import-errors">{preview.errors.slice(0, 8).map(errorText => <p key={errorText}>{errorText}</p>)}</div>}
-        {preview.rows.length > 0 && <><div className="table-wrap"><table><thead><tr><th>EMAIL</th><th>NAME</th><th>CONSENT SOURCE</th></tr></thead><tbody>{preview.rows.slice(0, 5).map(row => <tr key={row.email}><td>{row.email}</td><td>{row.name || '—'}</td><td>{row.consentSource}</td></tr>)}</tbody></table></div><button className="primary import-button" disabled={busy} onClick={() => void importCsv()}>{busy ? 'Importing…' : `Import ${preview.rows.length} contacts`}</button></>}
+        {preview.rows.length > 0 && <><div className="table-wrap"><table><thead><tr><th>NAME</th><th>EMAIL</th><th>CONSENT</th></tr></thead><tbody>{preview.rows.slice(0, 5).map(row => <tr key={row.email}><td>{row.name}</td><td>{row.email}</td><td>{row.consentGiven ? row.consentSource : 'No consent recorded'}</td></tr>)}</tbody></table></div><button className="primary import-button" disabled={busy} onClick={() => void importCsv()}>{busy ? 'Importing…' : `Import ${preview.rows.length} contacts`}</button></>}
       </>}
-      <p className="hint">Download the CSV format above, fill in your contacts, and upload it here. Consent is never inferred; rows without explicit consent and its source are skipped.</p>
+      <p className="hint">Upload a CSV with <b>name,email</b> columns. You can also add consent and consentSource columns; consent is never inferred, and contacts without recorded consent cannot be used in campaigns.</p>
     </article>
   </section>;
 }
