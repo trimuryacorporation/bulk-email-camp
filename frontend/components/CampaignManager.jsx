@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bold, FileSpreadsheet, Italic, Link2, List, ListOrdered, Paperclip, Underline, X } from 'lucide-react';
 import {
   addCampaignRecipients,
+  bulkDeleteCampaigns,
   createCampaign,
   deleteCampaign,
   getCampaigns,
@@ -22,6 +23,13 @@ const MAX_CAMPAIGN_RECIPIENTS = 500;
 function localDateTimeValue(date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
+}
+
+function localDateBounds(date) {
+  const [year, month, day] = date.split('-').map(Number);
+  const start = new Date(year, month - 1, day);
+  const end = new Date(year, month - 1, day + 1);
+  return { from: start.toISOString(), to: end.toISOString() };
 }
 
 function RichTextEditor({ editorRef, onChange }) {
@@ -85,6 +93,9 @@ export default function CampaignManager({ token }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState([]);
+  const [campaignDeleteDate, setCampaignDeleteDate] = useState('');
+  const [campaignDeleteRequest, setCampaignDeleteRequest] = useState(null);
 
   async function load(clearError = true) {
     if (clearError) setError('');
@@ -307,17 +318,28 @@ export default function CampaignManager({ token }) {
     }
   }
 
-  async function removeSavedCampaign(campaign) {
-    if (!window.confirm(`Delete draft "${campaign.name}"? This cannot be undone.`)) return;
+  async function confirmCampaignDelete() {
+    if (!campaignDeleteRequest) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await deleteCampaign(token, campaign.id);
-      setNotice(`Draft "${campaign.name}" deleted.`);
+      let result;
+      if (campaignDeleteRequest.kind === 'single') {
+        await deleteCampaign(token, campaignDeleteRequest.campaign.id);
+        result = { deleted: 1 };
+      } else {
+        const payload = campaignDeleteRequest.kind === 'selected'
+          ? { ids: campaignDeleteRequest.ids }
+          : localDateBounds(campaignDeleteRequest.date);
+        result = await bulkDeleteCampaigns(token, payload);
+      }
+      setCampaignDeleteRequest(null);
+      setSelectedCampaignIds([]);
+      setNotice(`${result.deleted} draft${result.deleted === 1 ? '' : 's'} deleted.`);
       await load(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Campaign draft could not be deleted.');
+      setError(reason instanceof Error ? reason.message : 'Campaign drafts could not be deleted.');
     } finally {
       setBusy(false);
     }
@@ -365,12 +387,21 @@ export default function CampaignManager({ token }) {
       <div className="notice">Imported addresses are matched against existing contacts and only consented, non-unsubscribed matches are added. Gmail spam placement depends on sender-domain SPF, DKIM, DMARC, domain reputation, and relevant content.</div>
     </article>
     <article className="panel"><div className="panel-title"><div><h2>Saved campaigns</h2><p>Latest drafts and campaigns</p></div><span className="count-pill">{campaigns.length}</span></div>
-      <div className="table-wrap"><table><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody>
-        {campaigns.map(campaign => <tr key={campaign.id}><td><b>{campaign.name}</b><span>{campaign.subject}{campaign.scheduledAt ? ` · ${new Date(campaign.scheduledAt).toLocaleString()}` : ''}</span>{campaign.failureReason && <span className="campaign-failure">{campaign.failureReason}</span>}</td><td>{campaign.status}</td><td>{campaign._count.recipients}</td>
-          <td className="campaign-row-actions">{campaign.status === 'DRAFT' && <><button className="campaign-send-button" disabled={busy || campaign._count.recipients === 0} onClick={() => void sendSavedCampaign(campaign)}>Send</button><button className="table-action" disabled={busy} aria-label={`Delete draft ${campaign.name}`} title="Delete draft" onClick={() => void removeSavedCampaign(campaign)}><X size={14} /></button></>}</td>
+      <div className="bulk-delete-toolbar"><button className="danger-button" disabled={busy || !selectedCampaignIds.length} onClick={() => setCampaignDeleteRequest({ kind: 'selected', ids: selectedCampaignIds })}>Delete selected ({selectedCampaignIds.length})</button><label>Delete drafts from date <input type="date" value={campaignDeleteDate} onChange={event => setCampaignDeleteDate(event.target.value)} /></label><button className="danger-button" disabled={busy || !campaignDeleteDate} onClick={() => setCampaignDeleteRequest({ kind: 'date', date: campaignDeleteDate })}>Delete date</button></div>
+      <div className="table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Select all draft campaigns" checked={campaigns.filter(c => c.status === 'DRAFT').length > 0 && campaigns.filter(c => c.status === 'DRAFT').every(c => selectedCampaignIds.includes(c.id))} onChange={event => setSelectedCampaignIds(event.target.checked ? campaigns.filter(c => c.status === 'DRAFT').map(c => c.id) : [])} /></th><th>CAMPAIGN</th><th>STATUS</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody>
+        {campaigns.map(campaign => <tr key={campaign.id}><td>{campaign.status === 'DRAFT' && <input type="checkbox" aria-label={`Select ${campaign.name}`} checked={selectedCampaignIds.includes(campaign.id)} onChange={event => setSelectedCampaignIds(current => event.target.checked ? [...new Set([...current, campaign.id])] : current.filter(id => id !== campaign.id))} />}</td><td><b>{campaign.name}</b><span>{campaign.subject}{campaign.scheduledAt ? ` · ${new Date(campaign.scheduledAt).toLocaleString()}` : ''}</span>{campaign.failureReason && <span className="campaign-failure">{campaign.failureReason}</span>}</td><td>{campaign.status}</td><td>{campaign._count.recipients}</td>
+          <td className="campaign-row-actions">{campaign.status === 'DRAFT' && <><button className="campaign-send-button" disabled={busy || campaign._count.recipients === 0} onClick={() => void sendSavedCampaign(campaign)}>Send</button><button className="table-action" disabled={busy} aria-label={`Delete draft ${campaign.name}`} title="Delete draft" onClick={() => setCampaignDeleteRequest({ kind: 'single', campaign })}><X size={14} /></button></>}</td>
         </tr>)}
-        {campaigns.length === 0 && <tr><td className="empty" colSpan={4}>No campaigns have been created.</td></tr>}
+        {campaigns.length === 0 && <tr><td className="empty" colSpan={5}>No campaigns have been created.</td></tr>}
       </tbody></table></div>
     </article>
+    {campaignDeleteRequest && <div className="profile-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setCampaignDeleteRequest(null); }}>
+      <section className="profile-dialog delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="campaign-delete-title" aria-describedby="campaign-delete-description">
+        <h2 id="campaign-delete-title">Delete draft campaigns?</h2>
+        <p id="campaign-delete-description">{campaignDeleteRequest.kind === 'single' ? <><b>{campaignDeleteRequest.campaign.name}</b> will be removed from Saved Campaigns.</> : campaignDeleteRequest.kind === 'selected' ? `${campaignDeleteRequest.ids.length} selected draft campaign(s) will be removed.` : `Draft campaigns created on ${campaignDeleteRequest.date} will be removed.`} This cannot be undone.</p>
+        {error && <p className="error">{error}</p>}
+        <div className="profile-actions"><button className="secondary-button" disabled={busy} onClick={() => setCampaignDeleteRequest(null)}>Cancel</button><button className="danger-button" disabled={busy} onClick={() => void confirmCampaignDelete()}>{busy ? 'Deleting…' : 'Delete drafts'}</button></div>
+      </section>
+    </div>}
   </section>;
 }

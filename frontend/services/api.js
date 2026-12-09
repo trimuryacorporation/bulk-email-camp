@@ -124,6 +124,9 @@ export function createCampaign(token, campaign) {
 export function deleteCampaign(token, id) {
   return request(`/campaigns/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
 }
+export function bulkDeleteCampaigns(token, payload) {
+  return request('/campaigns/bulk-delete', token, { method: 'POST', body: JSON.stringify(payload) });
+}
 export function addCampaignRecipients(token, campaignId, contactIds) {
   return request(`/campaigns/${campaignId}/recipients`, token, {
     method: 'POST',
@@ -144,6 +147,9 @@ export function getSentInbox(token, page = 1) {
 }
 export function deleteSentInboxItem(token, id) {
   return request(`/inbox/sent/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+}
+export function bulkDeleteSentInbox(token, payload) {
+  return request('/inbox/sent/bulk-delete', token, { method: 'POST', body: JSON.stringify(payload) });
 }
 export function getNewInboxOpens(token, after) {
   return request(`/inbox/opens?after=${encodeURIComponent(after)}`, token);

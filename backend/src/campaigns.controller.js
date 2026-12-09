@@ -107,6 +107,31 @@ router.post('/', async (req, res, next) => {
   }
 });
 
+router.post('/bulk-delete', async (req, res, next) => {
+  try {
+    const filter = { deletedAt: null, status: 'DRAFT', ...scopedTo(req.user) };
+    if (Array.isArray(req.body.ids)) {
+      if (!req.body.ids.length || req.body.ids.length > 500 || req.body.ids.some(id => typeof id !== 'string' || !mongoose.isValidObjectId(id))) {
+        return res.status(400).json({ message: 'ids must contain 1 to 500 valid campaign ids.' });
+      }
+      filter._id = { $in: req.body.ids };
+    } else if (typeof req.body.from === 'string' && typeof req.body.to === 'string') {
+      const start = new Date(req.body.from);
+      const end = new Date(req.body.to);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) {
+        return res.status(400).json({ message: 'Provide a valid date range.' });
+      }
+      filter.createdAt = { $gte: start, $lt: end };
+    } else {
+      return res.status(400).json({ message: 'Provide campaign ids or a date range.' });
+    }
+    const result = await Campaign.updateMany(filter, { $set: { deletedAt: new Date() } });
+    return res.json({ deleted: result.modifiedCount });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.delete('/:id', async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid campaign id.' });
