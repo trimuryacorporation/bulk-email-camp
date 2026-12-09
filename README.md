@@ -95,3 +95,4 @@ Sending is SMTP-backed, supports attachments up to 8 MB total, includes a plain-
 
 Use HTTPS in every non-local environment. Keep secrets server-side, restrict allowed origins, rotate JWT and database secrets, apply least-privilege database access, and establish retention, consent, suppression, backup, and privacy workflows before importing real contact data. Syntax checks do not prove mailbox ownership or consent.
 # bulk-email-camp
+# bulk-email-camp
