@@ -109,7 +109,7 @@ router.post('/', async (req, res, next) => {
 
 router.post('/bulk-delete', async (req, res, next) => {
   try {
-    const filter = { deletedAt: null, status: 'DRAFT', ...scopedTo(req.user) };
+    const filter = { deletedAt: null, status: { $nin: ['SENDING', 'QUEUED'] }, ...scopedTo(req.user) };
     if (Array.isArray(req.body.ids)) {
       if (!req.body.ids.length || req.body.ids.length > 500 || req.body.ids.some(id => typeof id !== 'string' || !mongoose.isValidObjectId(id))) {
         return res.status(400).json({ message: 'ids must contain 1 to 500 valid campaign ids.' });
@@ -137,7 +137,7 @@ router.delete('/:id', async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid campaign id.' });
     const campaign = await Campaign.findOne({ _id: req.params.id, deletedAt: null, ...scopedTo(req.user) });
     if (!campaign) return res.status(404).json({ message: 'Campaign not found.' });
-    if (campaign.status !== 'DRAFT') return res.status(400).json({ message: 'Only draft campaigns can be deleted.' });
+    if (['SENDING', 'QUEUED'].includes(campaign.status)) return res.status(400).json({ message: 'Campaigns that are currently sending cannot be deleted.' });
     campaign.deletedAt = new Date();
     await campaign.save();
     return res.json({ deleted: true });
