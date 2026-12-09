@@ -1,11 +1,12 @@
 import './styles.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-const siteMetadata = siteUrl ? {
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://bulkemail.trimuryacorporation.in';
+const siteMetadata = {
   metadataBase: new URL(siteUrl),
-  openGraph: { images: ['/trimurya-logo.png'] },
+  alternates: { canonical: '/' },
+  openGraph: { images: ['/trimurya-logo.png'], url: siteUrl },
   twitter: { images: ['/trimurya-logo.png'] },
-} : {};
+};
 
 export const metadata = {
   ...siteMetadata,
@@ -40,7 +41,7 @@ export const metadata = {
     title: 'Trimurya Email Automation',
     description: 'Business email campaign management by Trimurya Corporation.',
   },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }) {
