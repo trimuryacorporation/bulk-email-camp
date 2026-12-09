@@ -30,6 +30,12 @@ const { startCampaignScheduler } = require('./campaign-scheduler');
 
 const app = express();
 app.disable('x-powered-by');
+app.get('/', (_req, res) => res.status(200).json({
+  name: 'Trimurya Email Platform API',
+  status: 'ok',
+  health: '/api/health',
+  docs: '/api/docs',
+}));
 app.use(helmet());
 const allowedOrigins = [...new Set([
   process.env.WEB_ORIGIN,
