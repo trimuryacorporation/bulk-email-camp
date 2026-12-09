@@ -113,6 +113,7 @@ const recipientSchema = new Schema({
   sentAt: { type: Date, default: null },
   trackingToken: { type: String, default: () => crypto.randomBytes(24).toString('hex'), select: false },
   openedAt: { type: Date, default: null },
+  inboxDeletedAt: { type: Date, default: null },
 }, { timestamps: true, toJSON: jsonOptions });
 recipientSchema.index({ campaignId: 1, contactId: 1 }, { unique: true });
 recipientSchema.index({ campaignId: 1, status: 1 });

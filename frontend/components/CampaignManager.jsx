@@ -5,6 +5,7 @@ import { Bold, FileSpreadsheet, Italic, Link2, List, ListOrdered, Paperclip, Und
 import {
   addCampaignRecipients,
   createCampaign,
+  deleteCampaign,
   getCampaigns,
   getEmailSignature,
   getGoogleSheetRecipientImportConfig,
@@ -306,6 +307,22 @@ export default function CampaignManager({ token }) {
     }
   }
 
+  async function removeSavedCampaign(campaign) {
+    if (!window.confirm(`Delete draft "${campaign.name}"? This cannot be undone.`)) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await deleteCampaign(token, campaign.id);
+      setNotice(`Draft "${campaign.name}" deleted.`);
+      await load(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Campaign draft could not be deleted.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <section className="campaigns-grid">
     <article className="panel"><div className="panel-title"><div><h2>Create a campaign draft</h2><p>Only contacts with recorded consent are eligible.</p></div></div>
       {error && <p className="error">{error}</p>}{notice && <p className="success-message">{notice}</p>}
@@ -350,7 +367,7 @@ export default function CampaignManager({ token }) {
     <article className="panel"><div className="panel-title"><div><h2>Saved campaigns</h2><p>Latest drafts and campaigns</p></div><span className="count-pill">{campaigns.length}</span></div>
       <div className="table-wrap"><table><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody>
         {campaigns.map(campaign => <tr key={campaign.id}><td><b>{campaign.name}</b><span>{campaign.subject}{campaign.scheduledAt ? ` · ${new Date(campaign.scheduledAt).toLocaleString()}` : ''}</span>{campaign.failureReason && <span className="campaign-failure">{campaign.failureReason}</span>}</td><td>{campaign.status}</td><td>{campaign._count.recipients}</td>
-          <td>{campaign.status === 'DRAFT' && <button className="campaign-send-button" disabled={busy || campaign._count.recipients === 0} onClick={() => void sendSavedCampaign(campaign)}>Send</button>}</td>
+          <td className="campaign-row-actions">{campaign.status === 'DRAFT' && <><button className="campaign-send-button" disabled={busy || campaign._count.recipients === 0} onClick={() => void sendSavedCampaign(campaign)}>Send</button><button className="table-action" disabled={busy} aria-label={`Delete draft ${campaign.name}`} title="Delete draft" onClick={() => void removeSavedCampaign(campaign)}><X size={14} /></button></>}</td>
         </tr>)}
         {campaigns.length === 0 && <tr><td className="empty" colSpan={4}>No campaigns have been created.</td></tr>}
       </tbody></table></div>

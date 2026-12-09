@@ -107,6 +107,20 @@ router.post('/', async (req, res, next) => {
   }
 });
 
+router.delete('/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid campaign id.' });
+    const campaign = await Campaign.findOne({ _id: req.params.id, deletedAt: null, ...scopedTo(req.user) });
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found.' });
+    if (campaign.status !== 'DRAFT') return res.status(400).json({ message: 'Only draft campaigns can be deleted.' });
+    campaign.deletedAt = new Date();
+    await campaign.save();
+    return res.json({ deleted: true });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get('/:id/recipients', async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid campaign id.' });

@@ -1,4 +1,5 @@
 const { Router } = require('express');
+const mongoose = require('mongoose');
 const { Campaign, CampaignRecipient } = require('./models');
 
 const router = Router();
@@ -20,6 +21,7 @@ router.get('/sent', async (req, res, next) => {
       campaignId: { $in: campaignIds },
       status: { $in: ['ACCEPTED', 'DELIVERED'] },
       sentAt: { $ne: null },
+      inboxDeletedAt: null,
     };
     const [total, recipients] = await Promise.all([
       CampaignRecipient.countDocuments(recipientFilter),
@@ -67,6 +69,7 @@ router.get('/opens', async (req, res, next) => {
     const recipients = await CampaignRecipient.find({
       campaignId: { $in: campaigns.map(campaign => campaign._id) },
       openedAt: { $gt: after },
+      inboxDeletedAt: null,
     })
       .sort({ openedAt: -1 })
       .limit(100)
@@ -82,6 +85,27 @@ router.get('/opens', async (req, res, next) => {
         openedAt: item.openedAt,
       })),
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.delete('/sent/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid inbox item id.' });
+    const campaigns = await Campaign.find({
+      deletedAt: null,
+      ...(['ADMIN', 'SUPER_ADMIN'].includes(req.user.role) ? {} : { ownerId: req.user.sub }),
+    }).select('_id').lean();
+    const result = await CampaignRecipient.updateOne({
+      _id: req.params.id,
+      campaignId: { $in: campaigns.map(campaign => campaign._id) },
+      status: { $in: ['ACCEPTED', 'DELIVERED'] },
+      sentAt: { $ne: null },
+      inboxDeletedAt: null,
+    }, { $set: { inboxDeletedAt: new Date() } });
+    if (!result.modifiedCount) return res.status(404).json({ message: 'Inbox item not found.' });
+    return res.json({ deleted: true });
   } catch (error) {
     return next(error);
   }

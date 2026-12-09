@@ -121,6 +121,9 @@ export function importGoogleSheetRecipients(token, sheetUrl) {
 export function createCampaign(token, campaign) {
   return request('/campaigns', token, { method: 'POST', body: JSON.stringify(campaign) });
 }
+export function deleteCampaign(token, id) {
+  return request(`/campaigns/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+}
 export function addCampaignRecipients(token, campaignId, contactIds) {
   return request(`/campaigns/${campaignId}/recipients`, token, {
     method: 'POST',
@@ -138,6 +141,9 @@ export function scheduleCampaign(token, campaignId, scheduledAt) {
 }
 export function getSentInbox(token, page = 1) {
   return request(`/inbox/sent?page=${page}`, token);
+}
+export function deleteSentInboxItem(token, id) {
+  return request(`/inbox/sent/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
 }
 export function getNewInboxOpens(token, after) {
   return request(`/inbox/opens?after=${encodeURIComponent(after)}`, token);
