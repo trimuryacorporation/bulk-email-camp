@@ -1,4 +1,7 @@
-const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api';
+const defaultApi = process.env.NODE_ENV === 'production'
+  ? 'https://bulk-email-camp.onrender.com/api'
+  : 'http://localhost:5000/api';
+const api = (process.env.NEXT_PUBLIC_API_URL || defaultApi).replace(/\/$/, '');
 
 async function request(path, token, init) {
   const response = await fetch(`${api}${path}`, {

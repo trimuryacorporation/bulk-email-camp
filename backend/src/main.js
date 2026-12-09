@@ -40,6 +40,7 @@ app.use(helmet());
 const allowedOrigins = [...new Set([
   process.env.WEB_ORIGIN,
   process.env.CLIENT_URL,
+  'https://bulk-email-camp-7kou-snowy.vercel.app',
   'http://localhost:3000',
 ].filter(Boolean))];
 app.use(cors({
